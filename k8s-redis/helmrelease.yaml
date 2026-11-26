@@ -1,0 +1,37 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+    name: redis
+    namespace: redis
+spec:
+    interval: 30m
+    timeout: 10m
+    chart:
+        spec:
+            chart: redis
+            version: "28.3.16"
+            sourceRef:
+                kind: HelmRepository
+                name: bitnami
+                namespace: redis
+            interval: 12h
+    install:
+        remediation:
+            retries: 3
+    upgrade:
+        cleanupOnFail: true
+        remediation:
+            retries: 3
+    values:
+        # Architecture: "standalone" or "replication" (chart default: replication)
+        architecture: replication
+
+        replica:
+            replicaCount: 2
+
+        # Authentication parameters (password from secret.yaml via auth.existingSecret)
+        auth:
+            enabled: true
+            existingSecret: redis-secret
+            existingSecretPasswordKey: password
+            usePasswordFiles: true

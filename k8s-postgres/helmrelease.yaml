@@ -1,0 +1,48 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+    name: postgresql
+    namespace: postgres
+spec:
+    interval: 30m
+    timeout: 10m
+    chart:
+        spec:
+            chart: postgresql
+            version: "18.12.28"
+            sourceRef:
+                kind: HelmRepository
+                name: bitnami
+                namespace: postgres
+            interval: 12h
+    install:
+        remediation:
+            retries: 3
+    upgrade:
+        cleanupOnFail: true
+        remediation:
+            retries: 3
+    valuesFrom:
+        - kind: ConfigMap
+          name: postgresql-configmap
+          valuesKey: username
+          targetPath: auth.username
+          literal: true
+        - kind: ConfigMap
+          name: postgresql-configmap
+          valuesKey: database
+          targetPath: auth.database
+          literal: true
+    values:
+        # Architecture: "standalone" or "replication" (chart default: standalone)
+        architecture: replication
+
+        readReplicas:
+            replicaCount: 2
+
+        # Authentication parameters (password, postgres-password & replication-password from secret.yaml via auth.existingSecret;
+        # username & database injected from configmap.yaml via spec.valuesFrom above)
+        auth:
+            enablePostgresUser: true
+            existingSecret: postgresql-secret
+            usePasswordFiles: true
