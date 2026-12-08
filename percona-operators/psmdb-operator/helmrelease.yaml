@@ -1,0 +1,30 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+    name: psmdb-operator
+    namespace: percona-mongodb
+spec:
+    interval: 30m
+    timeout: 10m
+    chart:
+        spec:
+            chart: psmdb-operator
+            version: "1.23.2"
+            sourceRef:
+                kind: HelmRepository
+                name: percona
+                namespace: percona-mongodb
+            interval: 12h
+    install:
+        crds: CreateReplace
+        remediation:
+            retries: 3
+    upgrade:
+        crds: CreateReplace
+        cleanupOnFail: true
+        remediation:
+            retries: 3
+    values:
+        # Set to true to watch all namespaces (cluster-wide mode).
+        # Defaults to watching only the release namespace (percona-mongodb).
+        watchAllNamespaces: false
