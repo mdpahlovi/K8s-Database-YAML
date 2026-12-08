@@ -1,0 +1,56 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+    name: pg-cluster
+    namespace: cnpg-system
+spec:
+    interval: 30m
+    timeout: 10m
+    dependsOn:
+        - name: cloudnative-pg
+    chart:
+        spec:
+            chart: cluster
+            version: "0.9.0"
+            sourceRef:
+                kind: HelmRepository
+                name: cnpg
+                namespace: cnpg-system
+            interval: 12h
+    install:
+        remediation:
+            retries: 3
+    upgrade:
+        cleanupOnFail: true
+        remediation:
+            retries: 3
+    values:
+        type: postgresql
+        version:
+            postgresql: "16"
+        mode: standalone
+        cluster:
+            instances: 1
+            storage:
+                size: 1Gi
+        # Enable scheduled backups & WAL archiving to S3/MinIO/GCS/Azure:
+        # backups:
+        #     enabled: true
+        #     provider: s3
+        #     scheduledBackups:
+        #         - name: daily-backup
+        #           schedule: "0 0 0 * * *"
+        #           backupOwnerReference: self
+        #     s3:
+        #         bucket: my-pg-backups
+        #         region: us-east-1
+        #         accessKey: <access-key>
+        #         secretKey: <secret-key>
+        #
+        # To restore from backup / PITR, switch mode to "recovery" and configure:
+        # mode: recovery
+        # recovery:
+        #     method: object_store
+        #     clusterName: pg-cluster
+        #     pitrTarget:
+        #         time: "2026-12-08T12:00:00Z"
